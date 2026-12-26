@@ -2,9 +2,9 @@ using TagLib;
 
 namespace AudiobookOrganiser;
 
-public static class MetadataReader
+public sealed class TagLibMetadataReader : IAudioMetadataReader
 {
-    public static AudiobookMetadata Read(string filePath)
+    public AudiobookMetadata Read(string filePath)
     {
         using var audioFile = TagLib.File.Create(filePath);
         var tag = audioFile.Tag;

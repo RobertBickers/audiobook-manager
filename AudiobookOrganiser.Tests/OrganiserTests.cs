@@ -1,195 +1,110 @@
 using AudiobookOrganiser;
-using Xunit;
+using FluentAssertions;
+using NUnit.Framework;
 
 namespace AudiobookOrganiser.Tests;
 
+[TestFixture]
 public sealed class OrganiserTests
 {
-    [Fact]
-    public void Run_rejects_a_destination_inside_the_source()
+    private static readonly AudiobookMetadata SeriesBook = new("Author", "Series", "Book");
+
+    [Test]
+    public void Run_DestinationIsInsideSource_ThrowsArgumentException()
     {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var source = Path.Combine(root, "source");
-        var destination = Path.Combine(source, "organized");
-        Directory.CreateDirectory(source);
+        using var context = new TestContext();
+        var destination = Path.Combine(context.SourceDirectory, "organised");
 
-        try
-        {
-            var exception = Assert.Throws<ArgumentException>(() =>
-                new Organiser().Run(source, destination, TextWriter.Null, TextWriter.Null));
+        Action act = () => context.Act(destination);
 
-            Assert.Contains("cannot be inside", exception.Message);
-            Assert.False(Directory.Exists(destination));
-        }
-        finally
-        {
-            Directory.Delete(root, recursive: true);
-        }
+        act.Should().Throw<ArgumentException>()
+            .WithMessage("*destination directory cannot be inside the source directory*");
+        Directory.Exists(destination).Should().BeFalse();
     }
 
-    [Fact]
-    public void Run_skips_unreadable_audio_without_changing_the_source()
+    [Test]
+    public void Run_MetadataIsUnreadable_SkipsFileAndLeavesSourceUntouched()
     {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var source = Path.Combine(root, "source");
-        var destination = Path.Combine(root, "destination");
-        Directory.CreateDirectory(source);
-        var audioFile = Path.Combine(source, "not-audio.mp3");
-        var originalContent = "not an audio file";
-        File.WriteAllText(audioFile, originalContent);
-        using var errors = new StringWriter();
+        using var context = new TestContext();
+        var sourceFile = context.ArrangeUnreadableAudioFile("unreadable.mp3", "source bytes");
 
-        try
-        {
-            var result = new Organiser().Run(source, destination, TextWriter.Null, errors);
+        var result = context.Act();
 
-            Assert.Equal(1, result);
-            Assert.Equal(originalContent, File.ReadAllText(audioFile));
-            Assert.Contains("Skipped", errors.ToString());
-            Assert.False(Directory.Exists(destination));
-        }
-        finally
-        {
-            Directory.Delete(root, recursive: true);
-        }
+        result.ExitCode.Should().Be(1);
+        result.Copied.Should().Be(0);
+        result.Skipped.Should().Be(1);
+        File.ReadAllText(sourceFile).Should().Be("source bytes");
+        context.Error.ToString().Should().Contain("Skipped");
+        Directory.Exists(context.DestinationDirectory).Should().BeFalse();
     }
 
-    [Fact]
-    public void Run_copies_tagged_audio_into_author_series_book_folders()
+    [Test]
+    public void Run_AudioMetadataIncludesSeries_CopiesIntoAuthorSeriesBookFolders()
     {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var source = Path.Combine(root, "source");
-        var destination = Path.Combine(root, "destination");
-        Directory.CreateDirectory(source);
-        var audioFile = Path.Combine(source, "chapter.wav");
-        CreateTaggedWaveFile(audioFile);
-        var originalContent = File.ReadAllBytes(audioFile);
-        using var output = new StringWriter();
-        using var errors = new StringWriter();
+        using var context = new TestContext();
+        const string sourceContents = "original audio bytes";
+        var sourceFile = context.ArrangeAudioFile("chapter.wav", SeriesBook, sourceContents);
+        var destinationFile = context.GetDestinationPath(SeriesBook, "chapter.wav");
 
-        try
-        {
-            var result = new Organiser().Run(source, destination, output, errors);
-            var copiedFile = Path.Combine(destination, "Author", "Series", "Book", "chapter.wav");
+        var result = context.Act();
 
-            Assert.True(result == 0, $"Expected successful copy. Errors: {errors}");
-            Assert.True(File.Exists(copiedFile));
-            Assert.Equal(originalContent, File.ReadAllBytes(audioFile));
-            Assert.Equal(originalContent, File.ReadAllBytes(copiedFile));
-            Assert.Empty(errors.ToString());
-        }
-        finally
-        {
-            Directory.Delete(root, recursive: true);
-        }
+        result.ExitCode.Should().Be(0);
+        result.Copied.Should().Be(1);
+        result.Skipped.Should().Be(0);
+        File.ReadAllText(sourceFile).Should().Be(sourceContents);
+        File.ReadAllText(destinationFile).Should().Be(sourceContents);
+        context.Error.ToString().Should().BeEmpty();
     }
 
-    [Fact]
-    public void Run_does_not_overwrite_an_existing_destination_file()
+    [Test]
+    public void Run_DestinationFileAlreadyExists_DoesNotOverwriteIt()
     {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var source = Path.Combine(root, "source");
-        var destination = Path.Combine(root, "destination");
-        Directory.CreateDirectory(source);
-        var audioFile = Path.Combine(source, "chapter.wav");
-        CreateTaggedWaveFile(audioFile);
-        var originalContent = File.ReadAllBytes(audioFile);
-        var existingFile = Path.Combine(destination, "Author", "Series", "Book", "chapter.wav");
-        Directory.CreateDirectory(Path.GetDirectoryName(existingFile)!);
-        File.WriteAllText(existingFile, "keep existing output");
-        using var errors = new StringWriter();
+        using var context = new TestContext();
+        context.ArrangeAudioFile("chapter.wav", SeriesBook);
+        var destinationFile = context.ArrangeExistingDestinationFile(
+            SeriesBook,
+            "chapter.wav",
+            "existing destination");
 
-        try
-        {
-            var result = new Organiser().Run(source, destination, TextWriter.Null, errors);
+        var result = context.Act();
 
-            Assert.Equal(1, result);
-            Assert.Equal("keep existing output", File.ReadAllText(existingFile));
-            Assert.Equal(originalContent, File.ReadAllBytes(audioFile));
-            Assert.Contains("destination already exists", errors.ToString());
-        }
-        finally
-        {
-            Directory.Delete(root, recursive: true);
-        }
+        result.Copied.Should().Be(0);
+        result.Skipped.Should().Be(1);
+        File.ReadAllText(destinationFile).Should().Be("existing destination");
+        context.Error.ToString().Should().Contain("destination already exists");
     }
 
-    [Fact]
-    public void Run_omits_series_folder_when_series_metadata_is_missing()
+    [Test]
+    public void Run_SeriesMetadataIsMissing_OmitsSeriesDirectory()
     {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var source = Path.Combine(root, "source");
-        var destination = Path.Combine(root, "destination");
-        Directory.CreateDirectory(source);
-        CreateTaggedWaveFile(Path.Combine(source, "chapter.wav"), grouping: null);
+        using var context = new TestContext();
+        var standaloneBook = new AudiobookMetadata("Author", null, "Book");
+        context.ArrangeAudioFile("chapter.wav", standaloneBook);
 
-        try
-        {
-            var result = new Organiser().Run(source, destination, TextWriter.Null, TextWriter.Null);
+        var result = context.Act();
+        var destinationFile = context.GetDestinationPath(standaloneBook, "chapter.wav");
 
-            Assert.Equal(0, result);
-            Assert.True(File.Exists(Path.Combine(destination, "Author", "Book", "chapter.wav")));
-        }
-        finally
-        {
-            Directory.Delete(root, recursive: true);
-        }
+        result.Copied.Should().Be(1);
+        File.Exists(destinationFile).Should().BeTrue();
+        Directory.Exists(Path.Combine(context.DestinationDirectory, "Author", "Standalone")).Should().BeFalse();
     }
 
-    [Fact]
-    public void Run_groups_punctuation_variants_of_the_same_author()
+    [Test]
+    public void Run_AuthorInitialPunctuationDiffers_GroupsFilesUnderCanonicalAuthorFolder()
     {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var source = Path.Combine(root, "source");
-        var destination = Path.Combine(root, "destination");
-        Directory.CreateDirectory(source);
-        CreateTaggedWaveFile(Path.Combine(source, "chapter-one.wav"), author: "J. R. R. Tolkien");
-        CreateTaggedWaveFile(Path.Combine(source, "chapter-two.wav"), author: "J R.R. Tolkien");
+        using var context = new TestContext();
+        context.ArrangeAudioFile("chapter-one.wav", new AudiobookMetadata("J. R. R. Tolkien", "Series", "Book"));
+        context.ArrangeAudioFile("chapter-two.wav", new AudiobookMetadata("J R.R. Tolkien", "Series", "Book"));
 
-        try
-        {
-            var result = new Organiser().Run(source, destination, TextWriter.Null, TextWriter.Null);
-            var canonicalAuthorFolder = Path.Combine(destination, "J. R. R. Tolkien", "Series", "Book");
+        var result = context.Act();
+        var authorFolder = Path.Combine(
+            context.DestinationDirectory,
+            "J. R. R. Tolkien",
+            "Series",
+            "Book");
 
-            Assert.Equal(0, result);
-            Assert.True(File.Exists(Path.Combine(canonicalAuthorFolder, "chapter-one.wav")));
-            Assert.True(File.Exists(Path.Combine(canonicalAuthorFolder, "chapter-two.wav")));
-        }
-        finally
-        {
-            Directory.Delete(root, recursive: true);
-        }
-    }
-
-    private static void CreateTaggedWaveFile(string path, string? grouping = "Series", string author = "Author")
-    {
-        using (var stream = File.Create(path))
-        using (var writer = new BinaryWriter(stream))
-        {
-            writer.Write("RIFF"u8);
-            writer.Write(38);
-            writer.Write("WAVE"u8);
-            writer.Write("fmt "u8);
-            writer.Write(16);
-            writer.Write((short)1);
-            writer.Write((short)1);
-            writer.Write(8000);
-            writer.Write(16000);
-            writer.Write((short)2);
-            writer.Write((short)16);
-            writer.Write("data"u8);
-            writer.Write(2);
-            writer.Write((short)0);
-        }
-
-        using var audioFile = TagLib.File.Create(path);
-        audioFile.Tag.Performers = [author];
-        audioFile.Tag.Album = "Book";
-        if (grouping is not null)
-        {
-            audioFile.Tag.Grouping = grouping;
-        }
-
-        audioFile.Save();
+        result.Copied.Should().Be(2);
+        File.Exists(Path.Combine(authorFolder, "chapter-one.wav")).Should().BeTrue();
+        File.Exists(Path.Combine(authorFolder, "chapter-two.wav")).Should().BeTrue();
     }
 }

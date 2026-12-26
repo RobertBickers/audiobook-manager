@@ -30,6 +30,14 @@ destination must not be inside the source. Existing destination files are never
 overwritten; colliding files are skipped and reported. Run
 `dotnet run --project AudiobookOrganiser -- --help` for usage.
 
+### Tests
+
+Run the NUnit and FluentAssertions suite with:
+
+```sh
+dotnet test AudiobookOrganiser.Tests/AudiobookOrganiser.Tests.csproj --configuration Release
+```
+
 The organiser reads tags with TagLibSharp. It uses Album Artist (falling back to
 Artist/Performer) for the author, Album (falling back to Title) for the book,
 and an ID3 `Series` tag (falling back to Grouping) for the series. Missing

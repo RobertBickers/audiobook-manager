@@ -1,38 +1,54 @@
 using AudiobookOrganiser;
-using Xunit;
+using FluentAssertions;
+using NUnit.Framework;
 
 namespace AudiobookOrganiser.Tests;
 
+[TestFixture]
 public sealed class NameNormaliserTests
 {
-    [Theory]
-    [InlineData("Thing:blah", "Thing - blah")]
-    [InlineData("thing- blah", "thing - blah")]
-    [InlineData("thing -blah", "thing - blah")]
-    [InlineData("A-Train", "A-Train")]
-    [InlineData("Title?.", "Title-")]
-    public void NormaliseSegment_makes_names_portable_and_consistent(string input, string expected)
+    [TestCase("Thing:blah", "Thing - blah")]
+    [TestCase("thing- blah", "thing - blah")]
+    [TestCase("thing -blah", "thing - blah")]
+    [TestCase("A-Train", "A-Train")]
+    [TestCase("Title?.", "Title-")]
+    public void NormaliseSegment_WhenInputHasPunctuation_ReturnsPortableName(string input, string expected)
     {
-        Assert.Equal(expected, NameNormaliser.NormaliseSegment(input));
+        NameNormaliser.NormaliseSegment(input).Should().Be(expected);
     }
 
-    [Fact]
-    public void BuildDestinationPath_sanitizes_metadata_and_file_name()
+    [Test]
+    public void Build_WhenMetadataContainsSpecialCharacters_ReturnsSanitisedPath()
     {
         var metadata = new AudiobookMetadata("Author: Name", "A Series", "Book- Title");
-        var path = Organiser.BuildDestinationPath("/output", metadata, "chapter: one.mp3");
 
-        Assert.Equal(
-            Path.Combine("/output", "Author - Name", "A Series", "Book - Title", "chapter - one.mp3"),
-            path);
+        var path = DestinationPathBuilder.Build("/output", metadata, "chapter: one.mp3");
+
+        path.Should().Be(Path.Combine(
+            "/output",
+            "Author - Name",
+            "A Series",
+            "Book - Title",
+            "chapter - one.mp3"));
     }
 
-    [Theory]
-    [InlineData("J. R. R. Tolkien", "J. R. R. Tolkien")]
-    [InlineData("J R.R. Tolkien", "J. R. R. Tolkien")]
-    [InlineData("JRR Tolkien", "JRR Tolkien")]
-    public void NormaliseAuthorName_standardises_separated_initials(string input, string expected)
+    [TestCase("J. R. R. Tolkien", "J. R. R. Tolkien")]
+    [TestCase("J R.R. Tolkien", "J. R. R. Tolkien")]
+    [TestCase("JRR Tolkien", "JRR Tolkien")]
+    public void NormaliseAuthorName_WhenInitialPunctuationVaries_ReturnsCanonicalName(
+        string input,
+        string expected)
     {
-        Assert.Equal(expected, NameNormaliser.NormaliseAuthorName(input));
+        NameNormaliser.NormaliseAuthorName(input).Should().Be(expected);
+    }
+
+    [Test]
+    public void Build_WhenSeriesIsMissing_OmitsSeriesDirectory()
+    {
+        var metadata = new AudiobookMetadata("Author", null, "Book");
+
+        var path = DestinationPathBuilder.Build("/output", metadata, "chapter.wav");
+
+        path.Should().Be(Path.Combine("/output", "Author", "Book", "chapter.wav"));
     }
 }

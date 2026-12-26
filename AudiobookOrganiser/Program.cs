@@ -20,7 +20,8 @@ internal static class Program
 
         try
         {
-            return new Organiser().Run(args[0], args[1], Console.Out, Console.Error);
+            var organiser = new Organiser(new TagLibMetadataReader());
+            return organiser.Run(args[0], args[1], Console.Out, Console.Error).ExitCode;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
