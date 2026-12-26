@@ -17,12 +17,12 @@ keep `--` before them so `dotnet run` passes both paths to the application:
 dotnet run --project AudiobookOrganiser -- "<source-directory>" "<destination-directory>"
 ```
 
-For the original audiobook folder, the command is:
+For example, using generic source and destination folders:
 
 ```sh
 dotnet run --project AudiobookOrganiser -- \
-  "/Users/robertbickers/Library/CloudStorage/GoogleDrive-bickers@gmail.com/My Drive/library/unorganised/audiobooks" \
-  "/Users/robertbickers/Library/CloudStorage/GoogleDrive-bickers@gmail.com/My Drive/library/organised/audiobooks"
+  "/path/to/unorganised/audiobooks" \
+  "/path/to/organised/audiobooks"
 ```
 
 The first argument is the source directory; the second is the destination. The
