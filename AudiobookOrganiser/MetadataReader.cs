@@ -1,6 +1,6 @@
 using TagLib;
 
-namespace AudiobookOrganizer;
+namespace AudiobookOrganiser;
 
 public static class MetadataReader
 {

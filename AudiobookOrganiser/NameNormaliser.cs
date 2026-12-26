@@ -1,20 +1,20 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace AudiobookOrganizer;
+namespace AudiobookOrganiser;
 
-public static partial class NameNormalizer
+public static partial class NameNormaliser
 {
     private static readonly HashSet<char> PortableInvalidCharacters = ['<', '>', '"', '/', '\\', '|', '?', '*'];
 
-    public static string NormalizeSegment(string value)
+    public static string NormaliseSegment(string value)
     {
-        var normalized = ColonPattern().Replace(value, " - ");
-        normalized = SplitDashPattern().Replace(normalized, " - ");
-        normalized = RepeatedSpacePattern().Replace(normalized, " ");
+        var normalised = ColonPattern().Replace(value, " - ");
+        normalised = SplitDashPattern().Replace(normalised, " - ");
+        normalised = RepeatedSpacePattern().Replace(normalised, " ");
 
-        var builder = new StringBuilder(normalized.Length);
-        foreach (var character in normalized)
+        var builder = new StringBuilder(normalised.Length);
+        foreach (var character in normalised)
         {
             if (char.IsControl(character))
             {
@@ -33,18 +33,18 @@ public static partial class NameNormalizer
         return result;
     }
 
-    public static string NormalizeFileName(string fileName)
-        => NormalizeSegment(fileName);
+    public static string NormaliseFileName(string fileName)
+        => NormaliseSegment(fileName);
 
-    public static string NormalizeAuthorName(string author)
+    public static string NormaliseAuthorName(string author)
     {
         var words = Regex.Split(author.Trim(), @"\s+")
             .Where(word => word.Length > 0)
-            .Select(NormalizeInitials);
-        return NormalizeSegment(string.Join(" ", words));
+            .Select(NormaliseInitials);
+        return NormaliseSegment(string.Join(" ", words));
     }
 
-    private static string NormalizeInitials(string word)
+    private static string NormaliseInitials(string word)
     {
         var parts = word.TrimEnd('.', '-').Split(['.', '-'], StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 1 && parts[0].Length == 1 && char.IsLetter(parts[0][0]))

@@ -1,9 +1,9 @@
-using AudiobookOrganizer;
+using AudiobookOrganiser;
 using Xunit;
 
-namespace AudiobookOrganizer.Tests;
+namespace AudiobookOrganiser.Tests;
 
-public sealed class OrganizerTests
+public sealed class OrganiserTests
 {
     [Fact]
     public void Run_rejects_a_destination_inside_the_source()
@@ -16,7 +16,7 @@ public sealed class OrganizerTests
         try
         {
             var exception = Assert.Throws<ArgumentException>(() =>
-                new Organizer().Run(source, destination, TextWriter.Null, TextWriter.Null));
+                new Organiser().Run(source, destination, TextWriter.Null, TextWriter.Null));
 
             Assert.Contains("cannot be inside", exception.Message);
             Assert.False(Directory.Exists(destination));
@@ -41,7 +41,7 @@ public sealed class OrganizerTests
 
         try
         {
-            var result = new Organizer().Run(source, destination, TextWriter.Null, errors);
+            var result = new Organiser().Run(source, destination, TextWriter.Null, errors);
 
             Assert.Equal(1, result);
             Assert.Equal(originalContent, File.ReadAllText(audioFile));
@@ -69,7 +69,7 @@ public sealed class OrganizerTests
 
         try
         {
-            var result = new Organizer().Run(source, destination, output, errors);
+            var result = new Organiser().Run(source, destination, output, errors);
             var copiedFile = Path.Combine(destination, "Author", "Series", "Book", "chapter.wav");
 
             Assert.True(result == 0, $"Expected successful copy. Errors: {errors}");
@@ -101,7 +101,7 @@ public sealed class OrganizerTests
 
         try
         {
-            var result = new Organizer().Run(source, destination, TextWriter.Null, errors);
+            var result = new Organiser().Run(source, destination, TextWriter.Null, errors);
 
             Assert.Equal(1, result);
             Assert.Equal("keep existing output", File.ReadAllText(existingFile));
@@ -125,7 +125,7 @@ public sealed class OrganizerTests
 
         try
         {
-            var result = new Organizer().Run(source, destination, TextWriter.Null, TextWriter.Null);
+            var result = new Organiser().Run(source, destination, TextWriter.Null, TextWriter.Null);
 
             Assert.Equal(0, result);
             Assert.True(File.Exists(Path.Combine(destination, "Author", "Book", "chapter.wav")));
@@ -148,7 +148,7 @@ public sealed class OrganizerTests
 
         try
         {
-            var result = new Organizer().Run(source, destination, TextWriter.Null, TextWriter.Null);
+            var result = new Organiser().Run(source, destination, TextWriter.Null, TextWriter.Null);
             var canonicalAuthorFolder = Path.Combine(destination, "J. R. R. Tolkien", "Series", "Book");
 
             Assert.Equal(0, result);

@@ -1,6 +1,6 @@
-namespace AudiobookOrganizer;
+namespace AudiobookOrganiser;
 
-public sealed class Organizer
+public sealed class Organiser
 {
     private static readonly HashSet<string> AudioExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -85,12 +85,12 @@ public sealed class Organizer
 
     public static string BuildDestinationPath(string destinationRoot, AudiobookMetadata metadata, string sourceFileName)
     {
-        var author = NameNormalizer.NormalizeAuthorName(metadata.Author);
-        var book = NameNormalizer.NormalizeSegment(metadata.Book);
-        var fileName = NameNormalizer.NormalizeFileName(sourceFileName);
+        var author = NameNormaliser.NormaliseAuthorName(metadata.Author);
+        var book = NameNormaliser.NormaliseSegment(metadata.Book);
+        var fileName = NameNormaliser.NormaliseFileName(sourceFileName);
         return string.IsNullOrWhiteSpace(metadata.Series)
             ? Path.Combine(destinationRoot, author, book, fileName)
-            : Path.Combine(destinationRoot, author, NameNormalizer.NormalizeSegment(metadata.Series), book, fileName);
+            : Path.Combine(destinationRoot, author, NameNormaliser.NormaliseSegment(metadata.Series), book, fileName);
     }
 
     private static bool IsSameOrChild(string parent, string candidate)

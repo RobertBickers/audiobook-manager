@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../AudiobookOrganizer/AudiobookOrganizer.csproj" />
+    <ProjectReference Include="../AudiobookOrganiser/AudiobookOrganiser.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,4 +1,4 @@
-namespace AudiobookOrganizer;
+namespace AudiobookOrganiser;
 
 internal static class Program
 {
@@ -6,7 +6,7 @@ internal static class Program
     {
         if (args.Length == 1 && args[0] is "--help" or "-h")
         {
-            Console.WriteLine("Usage: AudiobookOrganizer <source-directory> <destination-directory>");
+            Console.WriteLine("Usage: AudiobookOrganiser <source-directory> <destination-directory>");
             Console.WriteLine("Copies tagged audio files into Author/Series/Book folders.");
             return 0;
         }
@@ -14,13 +14,13 @@ internal static class Program
         if (args.Length != 2)
         {
             Console.Error.WriteLine("Provide a source directory and a separate destination directory.");
-            Console.Error.WriteLine("Usage: AudiobookOrganizer <source-directory> <destination-directory>");
+            Console.Error.WriteLine("Usage: AudiobookOrganiser <source-directory> <destination-directory>");
             return 2;
         }
 
         try
         {
-            return new Organizer().Run(args[0], args[1], Console.Out, Console.Error);
+            return new Organiser().Run(args[0], args[1], Console.Out, Console.Error);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
